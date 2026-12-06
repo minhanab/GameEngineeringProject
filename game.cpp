@@ -1,56 +1,68 @@
 #include "raylib.h" 
 #include <iostream>
 
+using namespace std;
 
-class Projectile {
+class GameObject {
 public:
-    float x;
-    float y;
+    float x = 0;
+    float y = 0;
+    float radius = 15;
+    bool active = true;
+  
+    virtual void Update() = 0;
+    virtual void Draw() = 0;
+    virtual ~GameObject() {}
+
+};
+
+class Projectile: public GameObject {
+    public:
+
     float speed = 8;
-    float radius = 6;
-
-    bool active = false;
-
-    // Create projectile at player's position
-    void Shoot(float startX, float startY) {
-        x = startX;
-        y = startY;
-        active = true;
+   
+    Projectile() {
+        radius = 6;
+        active = false;
     }
 
-    // Move projectile upward
-    void Update() {
-        if (active) {
-            x -= speed;
 
-            // Remove projectile when it leaves the screen
-            if (y < 0) {
-                active = false;
-            }
+    void Shoot(float startX, float startY) {
+            x = startX;
+            y = startY;
+            active = true;
+
+
+
+    }
+
+    void Update() override {
+// Move projectile right
+        if(active) {
+            y -=speed;
+
+        }
+ // Remove projectile when it leaves the screen
+        if(y < 0) {
+            active = false;
         }
     }
 
     // Draw projectile
-    void Draw() {
-        if (active) {
+    void Draw() override {
+        if(active) {
             DrawCircle(x, y, radius, YELLOW);
         }
     }
+
 };
 
+class Platforms: public GameObject {
+    public:
+  int height = 0;
+  int width= 0;
 
-
-
-
-// FIRST: Platforms class
-class platforms {
-public:
-    float x;
-    float y;
-    int width;
-    int height;
-
-    bool blocking = true;
+  bool blocking = true;
 
     // Set platform position and size
     void SetPlatform(float newX, float newY, int newWidth, int newHeight) {
@@ -60,10 +72,13 @@ public:
         height = newHeight;
     }
 
+    void Update() override {}
+
     // Draw platform
-    void DrawPlatform() {
+    void Draw() override {
         DrawRectangle(x, y, width, height, BLUE);
-    }
+    
+}
 
     // Check collision with player
     bool CheckCollision(float playerX, float playerY, float radius) {
@@ -77,23 +92,34 @@ public:
 };
 
 
+
 // SECOND: Characters class
-class Characters {
+class Characters: public GameObject {
 public:
-    // Starting position
-    float x = 325;
-    float y = 735;
-
-    float radius = 20;
-
-    // Grid settings
-    int cellSize = 50;
+// Grid settings
+   
+ int cellSize = 50;
     int gridWidth = 700;
     int gridHeight = 700;
     int gridStartY = 60;
 
+    
+
+    Platforms* envItems = nullptr;
+    int envItemsLength = 0;
+
+
+// Starting position
+    Characters() {
+     x = 325;
+     y = 735;
+    radius = 20;
+
+    }
+
+
     // Check all platforms for collision
-    bool HitObstacle(float nextX, float nextY, platforms* envItems, int envItemsLength) {
+    bool HitObstacle(float nextX, float nextY) {
 
         for (int i = 0; i < envItemsLength; i++) {
             if (envItems[i].blocking &&
@@ -106,8 +132,9 @@ public:
         return false;
     }
 
+    
     // Update player movement
-    void UpdatePlayer(platforms* envItems, int envItemsLength) {
+    void Update() override {
 
         float nextX = x;
         float nextY = y;
@@ -117,34 +144,37 @@ public:
         if (IsKeyPressed(KEY_D)) nextX += cellSize;
 
         // Check horizontal collision
-        if (!HitObstacle(nextX, y, envItems, envItemsLength) &&
+        if (!HitObstacle(nextX, y) &&
             nextX >= radius && nextX <= gridWidth - radius) {
 
             x = nextX;
-        }
+    
+     }
 
         // Vertical movement
         if (IsKeyPressed(KEY_W)) nextY -= cellSize;
         if (IsKeyPressed(KEY_S)) nextY += cellSize;
 
         // Check vertical collision
-        if (!HitObstacle(x, nextY, envItems, envItemsLength) &&
-            nextY >= gridStartY + radius &&
+        if (!HitObstacle(x, nextY) &&
             nextY <= gridStartY + gridHeight - radius) {
 
             y = nextY;
         }
-    }
+    };
+
+    
 
     // Draw player
-    void DrawPerson() {
+    void Draw() override {
         DrawCircle(x, y, radius, GREEN);
-    }
+    };
+
 };
 
 
 // THIRD: Grid class
-class Grid {
+class Grid: public GameObject {
 public:
     // Grid settings
     int cellSize = 50;
@@ -156,20 +186,58 @@ public:
     int gridHeight = rows * cellSize;
     int gridStartY = 60;
 
-    // Draw grid
-    void DrawGrid() {
+    void Update() override {}
 
+    // Draw grid
+    void Draw() override {
+    
         // Vertical grid lines
-        for (int x = 0; x <= gridWidth; x += cellSize) {
-            DrawLine(x, gridStartY, x, gridStartY + gridHeight, LIGHTGRAY);
-        }
+        for (int lineX= 0; lineX <= gridWidth; lineX += cellSize) {
+            DrawLine(x, gridStartY, lineX, gridStartY + gridHeight, LIGHTGRAY);
+    }
 
         // Horizontal grid lines
-        for (int y = 0; y <= gridHeight; y += cellSize) {
-            DrawLine(0, gridStartY + y, gridWidth, gridStartY + y, LIGHTGRAY);
+        for (int lineY = 0; y <= gridHeight; y += cellSize) {
+            DrawLine(0, gridStartY + lineY, gridWidth, gridStartY + lineY, LIGHTGRAY);
         }
     }
+    
+
 };
+
+class FallingCollision: public GameObject {
+    public:
+        float speed = 8;
+        float size = 24;
+
+        FallingCollision() {
+            active = false;
+        }
+
+    void Spawn(float start X, float startY) {
+        x = startX;
+        y = startY;
+
+        active = true;
+    }
+
+    void Update() override {
+        if(active) {
+            y += speed;
+            if(y > 820) active = false;
+        }
+    }
+
+    void Draw() override {
+        if(active) DrawRectangle(x, y, size, size, RED);
+    }
+
+    bool HitsPlayer(float px, float py, float pr) {
+        if(!active) return false;
+        Rectangle box  = {x, y, (float) size, (float)size };
+        return CheckCollisionCircleRec(Vector2{px, py}, pr, box);
+    }
+}
 
 
 // FOURTH: Main
@@ -182,17 +250,20 @@ int main() {
     Grid myGrid;
     Characters c1;
 
-    platforms p1;
-    platforms p2;
+    Platforms p1;
+    Platforms p2;
     // Set platform positions
     p1.SetPlatform(100, 610, 100, 50);
     p2.SetPlatform(400, 460, 100, 50);
 
     // Create platform array for collision detection
-    platforms envItems[2] = {p1, p2};
+    Platforms envItems[2] = {p1, p2};
 
     // Create projectiles
     Projectile bullets[50];
+
+    c1.envItems = envItems;
+    c1.envItemsLength = 2;
 
     // Game loop
     while (!WindowShouldClose()) {
@@ -204,17 +275,19 @@ int main() {
         DrawText("Foundation Game", 275, 25, 20, ORANGE);
 
         // Draw grid
-        myGrid.DrawGrid();
+        myGrid.Draw();
 
         // Draw platforms
-        p1.DrawPlatform();
-        p2.DrawPlatform();
+       for (int i = 0; i < 2; i++) {
+         envItems[i].Draw();
+       }
+
 
         // Update player movement and collision
-        c1.UpdatePlayer(envItems, 2);
+        c1.Update();
 
         // Draw player
-        c1.DrawPerson();
+        c1.Draw();
 
 
 // Shoot when E is pressed
