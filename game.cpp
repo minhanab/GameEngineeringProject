@@ -193,11 +193,11 @@ public:
     
         // Vertical grid lines
         for (int lineX= 0; lineX <= gridWidth; lineX += cellSize) {
-            DrawLine(x, gridStartY, lineX, gridStartY + gridHeight, LIGHTGRAY);
+            DrawLine(lineX, gridStartY, lineX, gridStartY + gridHeight, LIGHTGRAY);
     }
 
         // Horizontal grid lines
-        for (int lineY = 0; y <= gridHeight; y += cellSize) {
+        for (int lineY = 0; lineY <= gridHeight; lineY += cellSize) {
             DrawLine(0, gridStartY + lineY, gridWidth, gridStartY + lineY, LIGHTGRAY);
         }
     }
@@ -214,7 +214,7 @@ class FallingCollision: public GameObject {
             active = false;
         }
 
-    void Spawn(float start X, float startY) {
+    void Spawn(float startX, float startY) {
         x = startX;
         y = startY;
 
@@ -237,7 +237,7 @@ class FallingCollision: public GameObject {
         Rectangle box  = {x, y, (float) size, (float)size };
         return CheckCollisionCircleRec(Vector2{px, py}, pr, box);
     }
-}
+};
 
 
 // FOURTH: Main
@@ -262,35 +262,40 @@ int main() {
     // Create projectiles
     Projectile bullets[50];
 
+    FallingCollision collisons[10];
+    float spawnTimer = 0.0f;
+
     c1.envItems = envItems;
     c1.envItemsLength = 2;
 
     // Game loop
     while (!WindowShouldClose()) {
-
-        BeginDrawing();
-        ClearBackground(BLACK);
-
-        // Game title
-        DrawText("Foundation Game", 275, 25, 20, ORANGE);
-
-        // Draw grid
-        myGrid.Draw();
-
-        // Draw platforms
-       for (int i = 0; i < 2; i++) {
-         envItems[i].Draw();
-       }
-
-
         // Update player movement and collision
         c1.Update();
 
-        // Draw player
-        c1.Draw();
 
+        spawnTimer += GetFrameTime();
+        if(spawnTimer > 1.0f) {
+            spawnTimer = 0.0f;
+            for(int i = 0; i < 10; i++) {
+                if(!collisons[i]. active) {
+                    collisons[i].Spawn(50 * GetRandomValue(0, 13) + 13, 60);
+                    break;
+                }
+            }
+        }
 
-// Shoot when E is pressed
+        for(int i = 0; i < 10; i++) {
+            collisons[i].Update();
+            if (collisons[i].HitsPlayer(c1.x, c1.y, c1.radius)) {
+                c1.x = 325;
+                c1.y = 735;
+                for (int j = 0; j < 10; j++) collisons[j].active = false;
+                break;
+            }
+        }
+
+        // Shoot when E is pressed
 if (IsKeyPressed(KEY_E)) {
 
     for (int i = 0; i < 50; i++) {
@@ -307,9 +312,30 @@ if (IsKeyPressed(KEY_E)) {
 for (int i = 0; i < 50; i++) {
 
     bullets[i].Update();
-    bullets[i].Draw();
 }
 
+
+        BeginDrawing();
+        ClearBackground(BLACK);
+
+        // Game title
+        DrawText("Foundation Game", 275, 25, 20, ORANGE);
+
+        // Draw grid
+        myGrid.Draw();
+
+        // Draw platforms
+       for (int i = 0; i < 2; i++) {
+         envItems[i].Draw();
+       }
+       
+        // Draw player
+        c1.Draw();
+
+
+        for(int i = 0; i < 10; i++) collisons[i].Draw(); //Draw collisons
+
+        for(int i = 0; i < 50; i++) bullets[i].Draw();
 
         EndDrawing();
     }
@@ -326,3 +352,6 @@ for (int i = 0; i < 50; i++) {
     // pkg-config --version
     // clang++ game.cpp -o game $(pkg-config --cflags --libs raylib)
     // ./game
+
+    //Windows
+   // g++ game.cpp -o game.exe -I C:/raylib/raylib/src -L C:/raylib/raylib/src -lraylib -lopengl32 -lgdi32 -lwinmm
